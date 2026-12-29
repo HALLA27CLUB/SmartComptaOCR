@@ -1,5 +1,5 @@
 
-name: Build Windows EXE
+name: Build Smart Compta OCR
 
 on:
   workflow_dispatch:
@@ -9,27 +9,39 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Extract application ZIP
+        shell: powershell
+        run: |
+          Expand-Archive -Path SmartComptaOCR_Windows11_Builder.zip -DestinationPath extracted -Force
+
+      - name: Install Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Install Tesseract
         run: choco install tesseract --yes --no-progress
 
-      - name: Install packages
+      - name: Install dependencies
+        shell: powershell
         run: |
+          cd extracted/SmartComptaOCR
           pip install -r requirements.txt
 
       - name: Build EXE
         shell: powershell
         run: |
+          cd extracted/SmartComptaOCR
           $tess = "C:\Program Files\Tesseract-OCR"
-          pyinstaller --noconfirm --clean --onefile --windowed --name SmartComptaOCR --add-binary "$tess\tesseract.exe;tesseract" --add-data "$tess\tessdata;tesseract\tessdata" app.py
+          pyinstaller --noconfirm --clean --onefile --windowed --name SmartComptaOCR --add-data "$tess;tesseract" app.py
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
         with:
           name: SmartComptaOCR-Windows11-64bit
-          path: dist/SmartComptaOCR.exe
+          path: extracted/SmartComptaOCR/dist/SmartComptaOCR.exe
